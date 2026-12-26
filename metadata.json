@@ -1,0 +1,6 @@
+{
+  "name": "FieldTalk",
+  "description": "Real-time proximity walkie-talkie connecting people in your area over live push-to-talk audio channels.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
