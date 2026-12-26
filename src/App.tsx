@@ -274,6 +274,7 @@ export default function App() {
               bandwidthKhz={radio.bandwidthKhz}
               squelchLevel={radio.squelchLevel}
               serialState={radio.serialState}
+              errorBanner={radio.errorBanner}
               getSpectrumData={radio.getSpectrumData}
               onToggleGateway={() => void radio.toggleGatewayMode()}
               onChangeThreshold={radio.setVoxThreshold}

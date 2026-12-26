@@ -74,7 +74,7 @@ export class RadioAudioEngine {
   private rogerBeep = true;
   private agcEnabled = true;
   private bandwidthKhz: 12.5 | 25 = 12.5;
-  private squelchLevel = 1; // 0 (open) .. 9 (tight)
+  private squelchLevel = 0; // 0 (open) .. 9 (tight)
   private muted = false;
   private ctcssCode = 0;
   private ctcssOsc: OscillatorNode | null = null;

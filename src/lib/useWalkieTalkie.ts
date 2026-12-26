@@ -57,12 +57,12 @@ function loadPrefs(): SavedPrefs {
     radioFilter: true,
     rogerBeep: true,
     ctcssCode: 0,
-    voxThreshold: 0.12,
+    voxThreshold: 0.06,
     voxHangMs: 1000,
-    voxWakeTone: true,
+    voxWakeTone: false,
     agcEnabled: true,
     bandwidthKhz: 12.5,
-    squelchLevel: 1,
+    squelchLevel: 0,
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -343,6 +343,7 @@ export function useWalkieTalkie() {
             setOccupancy(msg.occupancy);
             setOnlineTotal(msg.onlineTotal);
             setHistory(msg.history);
+            activeRxRef.current = msg.activeTx;
             setActiveRx(msg.activeTx);
             if (!msg.activeTx) {
               setRxLevel(0);
@@ -369,7 +370,9 @@ export function useWalkieTalkie() {
             txStartedAtRef.current = Date.now();
             setTxElapsedSec(0);
             setTxMode('transmitting');
-            engine.playTxStartBeep();
+            if (!gatewayModeRef.current) {
+              engine.playTxStartBeep();
+            }
             engine.startCapture((pcm, rms) => {
               setMicLevel(rms);
               if (rms > activeTxPeakRef.current) activeTxPeakRef.current = rms;
@@ -383,12 +386,19 @@ export function useWalkieTalkie() {
 
           case 'tx:busy':
             pttHeldRef.current = false;
+            voxTriggeredRef.current = false;
             setTxMode('idle');
-            engine.playBusyTone();
+            if (gatewayModeRef.current) {
+              setVoxState('monitoring');
+            } else {
+              engine.playBusyTone();
+            }
             showBusy(msg.byCallsign);
             break;
 
           case 'tx:start':
+            // Update ref synchronously so immediate binary audio frames are never dropped
+            activeRxRef.current = msg.tx;
             setActiveRx(msg.tx);
             setRxLevel(0.18);
             engine.resetRxStream();
@@ -408,6 +418,7 @@ export function useWalkieTalkie() {
           case 'tx:end': {
             const endedId = msg.summary.txId;
             if (activeRxRef.current?.txId === endedId) {
+              activeRxRef.current = null;
               setActiveRx(null);
               setRxLevel(0);
               engine.stopCtcssTone();
@@ -445,10 +456,15 @@ export function useWalkieTalkie() {
         engine.stopCapture();
         activeTxIdRef.current = null;
         activeTxSeqRef.current = null;
+        activeRxRef.current = null;
         pttHeldRef.current = false;
+        voxTriggeredRef.current = false;
         setTxMode('idle');
         setActiveRx(null);
         setRxLevel(0);
+        if (gatewayModeRef.current) {
+          setVoxState('monitoring');
+        }
         setConnectionState('reconnecting');
         const delay = Math.min(6000, 700 * Math.pow(1.6, reconnectAttemptRef.current));
         reconnectAttemptRef.current += 1;
@@ -519,7 +535,9 @@ export function useWalkieTalkie() {
         txId,
         peakLevel: activeTxPeakRef.current,
       });
-      engine.playRogerBeep();
+      if (!gatewayModeRef.current) {
+        engine.playRogerBeep();
+      }
     }
     setTxMode((prev) => (prev === 'transmitting' || prev === 'requesting' ? 'idle' : prev));
   }, [getEngine, sendControl]);

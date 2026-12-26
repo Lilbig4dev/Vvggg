@@ -21,6 +21,7 @@ interface GatewayPanelProps {
   bandwidthKhz: 12.5 | 25;
   squelchLevel: number;
   serialState: SerialChipState;
+  errorBanner: string | null;
   getSpectrumData: () => Uint8Array;
   onToggleGateway: () => void;
   onChangeThreshold: (val: number) => void;
@@ -58,6 +59,7 @@ export function GatewayPanel({
   bandwidthKhz,
   squelchLevel,
   serialState,
+  errorBanner,
   getSpectrumData,
   onToggleGateway,
   onChangeThreshold,
@@ -72,7 +74,7 @@ export function GatewayPanel({
   onSyncSerial,
   onClose,
 }: GatewayPanelProps) {
-  const [tab, setTab] = useState<'dsp' | 'bridge'>('dsp');
+  const [tab, setTab] = useState<'dsp' | 'bridge'>('bridge');
 
   const preset = !isPrivate ? PRESET_CHANNELS.find((c) => c.id === channel) : undefined;
   const frequencyMhz = preset ? preset.frequency : '462.5625';
@@ -323,13 +325,22 @@ export function GatewayPanel({
             </button>
           </div>
 
+          {errorBanner ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-signal/30 bg-[#faeae4] px-4 py-2.5 text-xs text-[#8f290a]"
+            >
+              {errorBanner}
+            </div>
+          ) : null}
+
           {/* Live VOX Squelch Calibration & CTCSS Settings */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-2xl bg-chassis/60 border border-line/70 p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between text-xs gap-2">
                 <span className="font-semibold text-ink">VOX Squelch Threshold</span>
-                <span className="font-mono tabular-nums text-ink-muted">
-                  {Math.round(voxThreshold * 100)}%
+                <span className="font-mono tabular-nums text-ink-muted whitespace-nowrap">
+                  In {Math.round(voxInputLevel * 100)}% · Gate {Math.round(voxThreshold * 100)}%
                 </span>
               </div>
 
